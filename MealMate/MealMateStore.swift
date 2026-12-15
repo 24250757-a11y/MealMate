@@ -20,6 +20,44 @@ struct ShoppingItem: Identifiable, Codable {
     var id: UUID = UUID()
     var name: String
     var isChecked = false
+    var sourceQuantities: [String: String] = [:]
+    var isManual = false
+
+    var normalizedName: String {
+        name.trimmingCharacters(in: .whitespacesAndNewlines).localizedLowercase
+    }
+
+    var quantitySummary: String {
+        sourceQuantities.values.filter { !$0.isEmpty }.sorted().joined(separator: " · ")
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, isChecked, sourceQuantities, isManual
+    }
+
+    init(
+        id: UUID = UUID(),
+        name: String,
+        isChecked: Bool = false,
+        sourceQuantities: [String: String] = [:],
+        isManual: Bool = false
+    ) {
+        self.id = id
+        self.name = name
+        self.isChecked = isChecked
+        self.sourceQuantities = sourceQuantities
+        self.isManual = isManual
+    }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        name = try values.decode(String.self, forKey: .name)
+        isChecked = try values.decodeIfPresent(Bool.self, forKey: .isChecked) ?? false
+        sourceQuantities = try values.decodeIfPresent([String: String].self, forKey: .sourceQuantities) ?? [:]
+        // Older saved shopping entries have no source metadata; preserve them as manual items.
+        isManual = try values.decodeIfPresent(Bool.self, forKey: .isManual) ?? true
+    }
 }
 
 @MainActor
@@ -121,25 +159,42 @@ final class MealMateStore: ObservableObject {
             plannedMeals[day, default: []].append(recipe)
         }
         for ingredient in recipe.ingredients {
-            let exists = shoppingItems.contains {
-                $0.name.localizedCaseInsensitiveCompare(ingredient) == .orderedSame
+            let parts = ingredient.components(separatedBy: " — ")
+            let ingredientName = parts.first?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ingredient
+            let quantity = parts.dropFirst().joined(separator: " — ")
+            if let index = shoppingItems.firstIndex(where: { $0.normalizedName == ingredientName.localizedLowercase }) {
+                shoppingItems[index].sourceQuantities[recipe.id] = quantity
+            } else {
+                shoppingItems.append(
+                    ShoppingItem(name: ingredientName, sourceQuantities: [recipe.id: quantity])
+                )
             }
-            if !exists { shoppingItems.append(ShoppingItem(name: ingredient)) }
         }
     }
 
     func removeFromPlan(_ recipe: Recipe, day: String) {
         plannedMeals[day]?.removeAll { $0.id == recipe.id }
         if plannedMeals[day]?.isEmpty == true { plannedMeals.removeValue(forKey: day) }
+
+        let recipeStillPlanned = plannedMeals.values.contains { meals in
+            meals.contains { $0.id == recipe.id }
+        }
+        guard !recipeStillPlanned else { return }
+
+        for index in shoppingItems.indices {
+            shoppingItems[index].sourceQuantities.removeValue(forKey: recipe.id)
+        }
+        shoppingItems.removeAll { $0.sourceQuantities.isEmpty && !$0.isManual }
     }
 
     func addShoppingItem(_ name: String) {
         let cleaned = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleaned.isEmpty else { return }
-        guard !shoppingItems.contains(where: {
-            $0.name.localizedCaseInsensitiveCompare(cleaned) == .orderedSame
-        }) else { return }
-        shoppingItems.append(ShoppingItem(name: cleaned))
+        if let index = shoppingItems.firstIndex(where: { $0.normalizedName == cleaned.localizedLowercase }) {
+            shoppingItems[index].isManual = true
+            return
+        }
+        shoppingItems.append(ShoppingItem(name: cleaned, isManual: true))
     }
 
     func toggleShoppingItem(_ item: ShoppingItem) {
