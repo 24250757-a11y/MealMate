@@ -38,7 +38,8 @@ struct RecipeListView: View {
             let matchesSearch = searchText.isEmpty ||
                 recipe.name.localizedCaseInsensitiveContains(searchText) ||
                 recipe.category.localizedCaseInsensitiveContains(searchText) ||
-                recipe.description.localizedCaseInsensitiveContains(searchText)
+                recipe.description.localizedCaseInsensitiveContains(searchText) ||
+                recipe.ingredients.contains { $0.localizedCaseInsensitiveContains(searchText) }
             return matchesCategory && matchesSearch
         }
     }
