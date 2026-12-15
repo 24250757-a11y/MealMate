@@ -496,9 +496,16 @@ struct ShoppingListView: View {
             HStack(spacing: 12) {
                 Image(systemName: item.isChecked ? "checkmark.circle.fill" : "circle")
                     .foregroundStyle(item.isChecked ? Color.mealGreen : .secondary)
-                Text(item.name)
-                    .foregroundStyle(item.isChecked ? .secondary : Color.mealInk)
-                    .strikethrough(item.isChecked)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(item.name)
+                        .foregroundStyle(item.isChecked ? .secondary : Color.mealInk)
+                        .strikethrough(item.isChecked)
+                    if !item.quantitySummary.isEmpty {
+                        Text(item.quantitySummary)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
                 Spacer()
             }
             .contentShape(Rectangle())
