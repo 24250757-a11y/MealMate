@@ -1,44 +1,45 @@
 # MealMate
 
-MealMate is a SwiftUI meal-planning app concept. It helps people discover simple recipes, organize meals for the week, and keep a shopping list.
+MealMate — приложение на SwiftUI для поиска рецептов, планирования питания на неделю и ведения списка покупок.
 
-## Current features
+## Реализовано
 
-- Recipe catalogue with search
-- Recipe details, ingredients, and preparation steps
-- Weekly meal plan (initial version adds selected recipes to Monday)
-- Editable shopping list with check-off and delete actions
-- Russian-language interface
+- Каталог рецептов с поиском по названию и категории.
+- Карточка рецепта с описанием, ингредиентами и шагами приготовления.
+- Выбор дня недели при добавлении рецепта в план.
+- Защита от повторного добавления одного рецепта в один день.
+- Автоматическое добавление ингредиентов выбранного рецепта в список покупок без точных дубликатов.
+- Ручное добавление продуктов, отметка купленных и удаление.
+- Локальное сохранение плана и списка покупок через UserDefaults.
+- Русскоязычный интерфейс.
 
-## Requirements
+## Технологии и требования
 
-- macOS with Xcode 15 or later
-- iOS 17.0 or later
+- Swift 5.9+
+- SwiftUI
+- iOS 17+
+- Нативная сборка и запуск iOS Simulator требуют macOS и Xcode.
+- В Windows можно редактировать исходники, работать с Git и GitHub. Компиляция SwiftUI и запуск iOS Simulator в Windows недоступны.
 
-> This repository contains the first source-code milestone. The app has not yet been built or run in Xcode, so a native iOS build verification is still required.
+## Генерация проекта Xcode
 
-## Open the project
+На Mac установи Xcode и XcodeGen, затем в корне репозитория выполни:
 
-1. Open `MealMate.xcodeproj` in Xcode.
-2. Select an iPhone simulator.
-3. Press Run.
+    brew install xcodegen
+    xcodegen generate
+    open MealMate.xcodeproj
 
-## Project structure
+## Структура
 
-```
-MealMate/
-  MealMateApp.swift
-  ContentView.swift
-  MealMateStore.swift
-MealMate.xcodeproj/
-README.md
-```
+    MealMate/
+      MealMateApp.swift
+      ContentView.swift
+      MealMateStore.swift
+    docs/
+      DEVELOPMENT.md
+    project.yml
+    README.md
 
-## Roadmap
+## Статус проверки
 
-- Persist the weekly plan and shopping list between launches
-- Let users choose the day when adding a recipe
-- Add recipe filters and categories
-- Improve accessibility and empty states
-- Add app icon and visual assets
-- Build and test on an iOS simulator
+Исходники подготовлены и размещены в GitHub. Нативная компиляция и проверка интерфейса на iOS Simulator пока не выполнены, поскольку для этого требуется Mac с Xcode.
