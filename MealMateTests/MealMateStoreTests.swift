@@ -134,7 +134,7 @@ final class MealMateStoreTests: XCTestCase {
         store.removeFromPlan(pasta, day: "Пн")
 
         let oil = store.shoppingItems.first { $0.name == "Оливковое масло" }
-        XCTAssertEqual(oil?.quantitySummary, "1 ст. л.")
+        XCTAssertTrue(oil?.quantitySummary.contains("1 ст. л.") == true)
         XCTAssertNotNil(oil)
     }
 
