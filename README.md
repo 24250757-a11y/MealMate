@@ -44,7 +44,7 @@ MealMate — приложение на SwiftUI, которое помогает 
 - SwiftUI
 - Минимальная версия iOS: 17.0
 - Генерация Xcode-проекта: XcodeGen
-- Конфигурация XCTest для проверки логики плана питания и списка покупок (`MealMateTests/`).\n- XCTest-проверки бизнес-логики находятся в `MealMateTests/`.
+- XCTest-проверки бизнес-логики находятся в `MealMateTests/`.
 - Автоматическая проверка сборки: GitHub Actions.
 - Интерактивный браузерный прототип в папке `prototype/`.
 - Автоматическая публикация прототипа через GitHub Pages (`.github/workflows/pages.yml`).
