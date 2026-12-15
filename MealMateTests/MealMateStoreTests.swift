@@ -32,7 +32,7 @@ final class MealMateStoreTests: XCTestCase {
         store.addToPlan(recipe, day: "Ср")
 
         XCTAssertEqual(store.plannedMeals["Ср"]?.map(\.id), [recipe.id])
-        XCTAssertEqual(store.shoppingItems.map(\.name), recipe.ingredients)
+        XCTAssertEqual(store.shoppingItems.map(\.name), recipe.ingredients.map { $0.components(separatedBy: " — ").first ?? $0 })
     }
 
     @MainActor
@@ -81,7 +81,33 @@ final class MealMateStoreTests: XCTestCase {
 
         XCTAssertEqual(reopenedStore.plannedMeals["Пт"]?.map(\.id), [recipe.id])
         XCTAssertTrue(reopenedStore.shoppingItems.contains { $0.name == "Кофе" })
-        XCTAssertTrue(reopenedStore.shoppingItems.contains { $0.name == recipe.ingredients[0] })
+        XCTAssertTrue(reopenedStore.shoppingItems.contains { $0.name == (recipe.ingredients[0].components(separatedBy: " — ").first ?? recipe.ingredients[0]) })
+    }
+
+    @MainActor
+    func testRemovingLastPlannedOccurrenceRemovesGeneratedItemsButKeepsManualOnes() {
+        let store = MealMateStore(defaults: defaults)
+        let recipe = store.recipes[0]
+        store.addToPlan(recipe, day: "Пн")
+        store.addShoppingItem("Молоко")
+
+        store.removeFromPlan(recipe, day: "Пн")
+
+        XCTAssertEqual(store.shoppingItems.map(\.name), ["Молоко"])
+        XCTAssertTrue(store.shoppingItems.first?.isManual == true)
+    }
+
+    @MainActor
+    func testRemovingOneDayKeepsIngredientsWhenRecipeIsPlannedOnAnotherDay() {
+        let store = MealMateStore(defaults: defaults)
+        let recipe = store.recipes[0]
+        store.addToPlan(recipe, day: "Пн")
+        store.addToPlan(recipe, day: "Вт")
+
+        store.removeFromPlan(recipe, day: "Пн")
+
+        XCTAssertEqual(store.plannedMeals["Вт"]?.map(\.id), [recipe.id])
+        XCTAssertEqual(store.shoppingItems.count, recipe.ingredients.count)
     }
 
     @MainActor
