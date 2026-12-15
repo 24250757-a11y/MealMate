@@ -139,6 +139,31 @@ final class MealMateStoreTests: XCTestCase {
     }
 
     @MainActor
+    func testManualIngredientSurvivesAfterItsRecipeIsRemovedFromPlan() {
+        let store = MealMateStore(defaults: defaults)
+        let recipe = store.recipes[0]
+        store.addToPlan(recipe, day: "Пн")
+        store.addShoppingItem("Авокадо")
+
+        store.removeFromPlan(recipe, day: "Пн")
+
+        XCTAssertEqual(store.shoppingItems.map(\.name), ["Авокадо"])
+        XCTAssertTrue(store.shoppingItems.first?.isManual == true)
+    }
+
+    @MainActor
+    func testLegacyShoppingItemDataDecodesWithoutSourceMetadata() throws {
+        let legacyJSON = """
+        {"id":"00000000-0000-0000-0000-000000000001","name":"Соль","isChecked":false}
+        """
+        let item = try JSONDecoder().decode(ShoppingItem.self, from: Data(legacyJSON.utf8))
+
+        XCTAssertEqual(item.name, "Соль")
+        XCTAssertTrue(item.isManual)
+        XCTAssertTrue(item.sourceQuantities.isEmpty)
+    }
+
+    @MainActor
     func testInvalidDayIsIgnored() {
         let store = MealMateStore(defaults: defaults)
 
