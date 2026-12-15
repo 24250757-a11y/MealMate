@@ -134,6 +134,9 @@ struct RecipeCard: View {
 struct RecipeDetailView: View {
     @EnvironmentObject private var store: MealMateStore
     let recipe: Recipe
+    @State private var selectedDay = "Пн"
+    @State private var addedToPlan = false
+    private let days = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
 
     var body: some View {
         ScrollView {
@@ -192,15 +195,23 @@ struct RecipeDetailView: View {
                     }
                 }
 
-                Button {
-                    store.addToPlan(recipe)
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Выбери день недели").font(.headline)
+                    Picker("День", selection: $selectedDay) {
+                        ForEach(days, id: \\.self) { day in Text(day).tag(day) }
+                    }
+                    .pickerStyle(.segmented)
+                    Button {
+                    store.addToPlan(recipe, day: selectedDay)
+                    addedToPlan = true
                 } label: {
-                    Label("Добавить в план питания", systemImage: "calendar.badge.plus")
+                    Label(addedToPlan ? "Добавлено в план" : "Добавить в план питания", systemImage: addedToPlan ? "checkmark.circle.fill" : "calendar.badge.plus")
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                         .padding()
                         .foregroundStyle(.white)
                         .background(Color.mealGreen, in: RoundedRectangle(cornerRadius: 16))
+                    }
                 }
             }
             .padding(20)
