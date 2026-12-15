@@ -26,6 +26,7 @@ struct ShoppingItem: Identifiable, Codable {
 final class MealMateStore: ObservableObject {
     private let planKey = "mealmate.plan.v1"
     private let shoppingKey = "mealmate.shopping.v1"
+    private let defaults: UserDefaults
 
     @Published var plannedMeals: [String: [Recipe]] = [:] { didSet { savePlan() } }
     @Published var shoppingItems: [ShoppingItem] = [] { didSet { saveShoppingItems() } }
@@ -100,14 +101,15 @@ final class MealMateStore: ObservableObject {
         )
     ]
 
-    init() {
-        if let data = UserDefaults.standard.data(forKey: planKey),
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        if let data = defaults.data(forKey: planKey),
            let savedIDs = try? JSONDecoder().decode([String: [String]].self, from: data) {
             plannedMeals = savedIDs.mapValues { ids in
                 ids.compactMap { id in recipes.first(where: { $0.id == id }) }
             }
         }
-        if let data = UserDefaults.standard.data(forKey: shoppingKey),
+        if let data = defaults.data(forKey: shoppingKey),
            let savedItems = try? JSONDecoder().decode([ShoppingItem].self, from: data) {
             shoppingItems = savedItems
         }
@@ -155,11 +157,11 @@ final class MealMateStore: ObservableObject {
     private func savePlan() {
         let ids = plannedMeals.mapValues { $0.map(\.id) }
         guard let data = try? JSONEncoder().encode(ids) else { return }
-        UserDefaults.standard.set(data, forKey: planKey)
+        defaults.set(data, forKey: planKey)
     }
 
     private func saveShoppingItems() {
         guard let data = try? JSONEncoder().encode(shoppingItems) else { return }
-        UserDefaults.standard.set(data, forKey: shoppingKey)
+        defaults.set(data, forKey: shoppingKey)
     }
 }
