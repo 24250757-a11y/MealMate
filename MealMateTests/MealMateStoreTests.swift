@@ -111,6 +111,34 @@ final class MealMateStoreTests: XCTestCase {
     }
 
     @MainActor
+    func testRemovingManualFlagDoesNotDeleteRecipeGeneratedIngredient() {
+        let store = MealMateStore(defaults: defaults)
+        let recipe = store.recipes[0]
+        store.addToPlan(recipe, day: "Пн")
+        let ingredient = try! XCTUnwrap(store.shoppingItems.first)
+
+        store.removeShoppingItem(ingredient)
+
+        XCTAssertEqual(store.shoppingItems.count, recipe.ingredients.count)
+        XCTAssertFalse(store.shoppingItems.first?.isManual ?? true)
+    }
+
+    @MainActor
+    func testSharedIngredientRemainsUntilAllSourceRecipesAreRemoved() {
+        let store = MealMateStore(defaults: defaults)
+        let pasta = store.recipes.first { $0.id == "pasta" }!
+        let salmon = store.recipes.first { $0.id == "salmon-vegetables" }!
+        store.addToPlan(pasta, day: "Пн")
+        store.addToPlan(salmon, day: "Вт")
+
+        store.removeFromPlan(pasta, day: "Пн")
+
+        let oil = store.shoppingItems.first { $0.name == "Оливковое масло" }
+        XCTAssertEqual(oil?.quantitySummary, "1 ст. л.")
+        XCTAssertNotNil(oil)
+    }
+
+    @MainActor
     func testInvalidDayIsIgnored() {
         let store = MealMateStore(defaults: defaults)
 
