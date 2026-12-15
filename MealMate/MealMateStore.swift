@@ -81,6 +81,10 @@ final class MealMateStore: ObservableObject {
         shoppingItems[index].isChecked.toggle()
     }
 
+    func removeShoppingItem(_ item: ShoppingItem) {
+        shoppingItems.removeAll { $0.id == item.id }
+    }
+
     func deleteShoppingItems(at offsets: IndexSet) { shoppingItems.remove(atOffsets: offsets) }
     func removeCheckedShoppingItems() { shoppingItems.removeAll(where: \.isChecked) }
 
