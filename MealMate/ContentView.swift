@@ -33,13 +33,14 @@ struct RecipeListView: View {
     }
 
     private var filteredRecipes: [Recipe] {
-        store.recipes.filter { recipe in
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        return store.recipes.filter { recipe in
             let matchesCategory = selectedCategory == "Все" || recipe.category == selectedCategory
-            let matchesSearch = searchText.isEmpty ||
-                recipe.name.localizedCaseInsensitiveContains(searchText) ||
-                recipe.category.localizedCaseInsensitiveContains(searchText) ||
-                recipe.description.localizedCaseInsensitiveContains(searchText) ||
-                recipe.ingredients.contains { $0.localizedCaseInsensitiveContains(searchText) }
+            let matchesSearch = query.isEmpty ||
+                recipe.name.localizedCaseInsensitiveContains(query) ||
+                recipe.category.localizedCaseInsensitiveContains(query) ||
+                recipe.description.localizedCaseInsensitiveContains(query) ||
+                recipe.ingredients.contains { $0.localizedCaseInsensitiveContains(query) }
             return matchesCategory && matchesSearch
         }
     }
@@ -162,7 +163,7 @@ struct RecipeCard: View {
                     .foregroundStyle(Color.mealInk)
                 HStack(spacing: 12) {
                     Label("\(recipe.minutes) мин", systemImage: "clock")
-                    Label(recipe.difficulty, systemImage: "chart.bar")
+                    Label("\(recipe.servings) порц.", systemImage: "person.2")
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -213,7 +214,7 @@ struct RecipeDetailView: View {
                 HStack(spacing: 0) {
                     RecipeMetric(value: "\(recipe.minutes)", title: "минут", icon: "clock")
                     Spacer()
-                    RecipeMetric(value: recipe.difficulty, title: "сложность", icon: "chart.bar")
+                    RecipeMetric(value: "\(recipe.servings)", title: "порции", icon: "person.2")
                     Spacer()
                     RecipeMetric(value: "\(recipe.ingredients.count)", title: "ингредиентов", icon: "leaf")
                 }
@@ -280,6 +281,9 @@ struct RecipeDetailView: View {
             .padding(20)
         }
         .background(Color.mealBackground.ignoresSafeArea())
+        .onChange(of: selectedDay) { _, _ in
+            addedToPlan = false
+        }
         .navigationTitle("Рецепт")
         .navigationBarTitleDisplayMode(.inline)
     }
