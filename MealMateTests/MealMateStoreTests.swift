@@ -1,0 +1,96 @@
+import XCTest
+@testable import MealMate
+
+final class MealMateStoreTests: XCTestCase {
+    private var defaults: UserDefaults!
+    private var suiteName: String!
+
+    override func setUp() {
+        super.setUp()
+        suiteName = "MealMateTests-\(UUID().uuidString)"
+        defaults = UserDefaults(suiteName: suiteName)
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suiteName)
+        defaults = nil
+        suiteName = nil
+        super.tearDown()
+    }
+
+    @MainActor
+    func testCatalogueMatchesPrototypeRecipeCount() {
+        let store = MealMateStore(defaults: defaults)
+        XCTAssertEqual(store.recipes.count, 8)
+    }
+
+    @MainActor
+    func testAddingRecipeAddsItToSelectedDayAndAddsIngredients() {
+        let store = MealMateStore(defaults: defaults)
+        let recipe = store.recipes[0]
+
+        store.addToPlan(recipe, day: "Ср")
+
+        XCTAssertEqual(store.plannedMeals["Ср"]?.map(\.id), [recipe.id])
+        XCTAssertEqual(store.shoppingItems.map(\.name), recipe.ingredients)
+    }
+
+    @MainActor
+    func testAddingSameRecipeTwiceDoesNotDuplicateMealOrIngredients() {
+        let store = MealMateStore(defaults: defaults)
+        let recipe = store.recipes[0]
+
+        store.addToPlan(recipe, day: "Пн")
+        store.addToPlan(recipe, day: "Пн")
+
+        XCTAssertEqual(store.plannedMeals["Пн"]?.count, 1)
+        XCTAssertEqual(store.shoppingItems.count, recipe.ingredients.count)
+    }
+
+    @MainActor
+    func testManualShoppingItemsAreTrimmedAndDeduplicatedIgnoringCase() {
+        let store = MealMateStore(defaults: defaults)
+
+        store.addShoppingItem("  Молоко  ")
+        store.addShoppingItem("молоко")
+
+        XCTAssertEqual(store.shoppingItems.map(\.name), ["Молоко"])
+    }
+
+    @MainActor
+    func testShoppingItemCanBeCheckedAndRemoved() {
+        let store = MealMateStore(defaults: defaults)
+        store.addShoppingItem("Хлеб")
+        let item = try! XCTUnwrap(store.shoppingItems.first)
+
+        store.toggleShoppingItem(item)
+        XCTAssertTrue(store.shoppingItems.first?.isChecked == true)
+
+        store.removeShoppingItem(item)
+        XCTAssertTrue(store.shoppingItems.isEmpty)
+    }
+
+    @MainActor
+    func testPlanAndShoppingListPersistBetweenStoreInstances() {
+        let firstStore = MealMateStore(defaults: defaults)
+        let recipe = firstStore.recipes[1]
+        firstStore.addToPlan(recipe, day: "Пт")
+        firstStore.addShoppingItem("Кофе")
+
+        let reopenedStore = MealMateStore(defaults: defaults)
+
+        XCTAssertEqual(reopenedStore.plannedMeals["Пт"]?.map(\.id), [recipe.id])
+        XCTAssertTrue(reopenedStore.shoppingItems.contains { $0.name == "Кофе" })
+        XCTAssertTrue(reopenedStore.shoppingItems.contains { $0.name == recipe.ingredients[0] })
+    }
+
+    @MainActor
+    func testInvalidDayIsIgnored() {
+        let store = MealMateStore(defaults: defaults)
+
+        store.addToPlan(store.recipes[0], day: "Неизвестный день")
+
+        XCTAssertTrue(store.plannedMeals.isEmpty)
+        XCTAssertTrue(store.shoppingItems.isEmpty)
+    }
+}
