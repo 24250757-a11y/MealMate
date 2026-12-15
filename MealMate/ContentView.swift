@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct ContentView: View {
-    @EnvironmentObject private var store: MealMateStore
     @State private var selectedTab = 0
 
     var body: some View {
@@ -25,12 +24,20 @@ struct ContentView: View {
 struct RecipeListView: View {
     @EnvironmentObject private var store: MealMateStore
     @State private var searchText = ""
+    @State private var selectedCategory = "Все"
+
+    private var categories: [String] {
+        ["Все"] + Array(Set(store.recipes.map(\.category))).sorted()
+    }
 
     private var filteredRecipes: [Recipe] {
-        guard !searchText.isEmpty else { return store.recipes }
-        return store.recipes.filter {
-            $0.name.localizedCaseInsensitiveContains(searchText) ||
-            $0.category.localizedCaseInsensitiveContains(searchText)
+        store.recipes.filter { recipe in
+            let matchesCategory = selectedCategory == "Все" || recipe.category == selectedCategory
+            let matchesSearch = searchText.isEmpty ||
+                recipe.name.localizedCaseInsensitiveContains(searchText) ||
+                recipe.category.localizedCaseInsensitiveContains(searchText) ||
+                recipe.description.localizedCaseInsensitiveContains(searchText)
+            return matchesCategory && matchesSearch
         }
     }
 
@@ -52,18 +59,50 @@ struct RecipeListView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, 12)
 
-                    HStack {
+                    HStack(spacing: 10) {
                         Image(systemName: "magnifyingglass")
                             .foregroundStyle(.secondary)
-                        TextField("Найти рецепт или категорию", text: $searchText)
+                        TextField("Найти рецепт или ингредиент", text: $searchText)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                        if !searchText.isEmpty {
+                            Button {
+                                searchText = ""
+                            } label: {
+                                Image(systemName: "xmark.circle.fill")
+                                    .foregroundStyle(.tertiary)
+                            }
+                        }
                     }
                     .padding(14)
-                    .background(Color.white)
+                    .background(.white)
                     .clipShape(RoundedRectangle(cornerRadius: 16))
                     .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.mealLine))
 
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(categories, id: \.self) { category in
+                                Button {
+                                    selectedCategory = category
+                                } label: {
+                                    Text(category)
+                                        .font(.subheadline.weight(.semibold))
+                                        .padding(.horizontal, 16)
+                                        .padding(.vertical, 10)
+                                        .foregroundStyle(selectedCategory == category ? .white : Color.mealInk)
+                                        .background(
+                                            selectedCategory == category ? Color.mealGreen : .white,
+                                            in: Capsule()
+                                        )
+                                        .overlay(Capsule().stroke(selectedCategory == category ? Color.mealGreen : Color.mealLine))
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+
                     HStack {
-                        Text("Популярные рецепты")
+                        Text(selectedCategory == "Все" ? "Все рецепты" : selectedCategory)
                             .font(.title2.bold())
                         Spacer()
                         Text("\(filteredRecipes.count) рецептов")
@@ -71,14 +110,20 @@ struct RecipeListView: View {
                             .foregroundStyle(.secondary)
                     }
 
-                    LazyVStack(spacing: 12) {
-                        ForEach(filteredRecipes) { recipe in
-                            NavigationLink {
-                                RecipeDetailView(recipe: recipe)
-                            } label: {
-                                RecipeCard(recipe: recipe)
+                    if filteredRecipes.isEmpty {
+                        ContentUnavailableView.search(text: searchText)
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 24)
+                    } else {
+                        LazyVStack(spacing: 12) {
+                            ForEach(filteredRecipes) { recipe in
+                                NavigationLink {
+                                    RecipeDetailView(recipe: recipe)
+                                } label: {
+                                    RecipeCard(recipe: recipe)
+                                }
+                                .buttonStyle(.plain)
                             }
-                            .buttonStyle(.plain)
                         }
                     }
                 }
@@ -167,7 +212,7 @@ struct RecipeDetailView: View {
                     Spacer()
                     RecipeMetric(value: recipe.difficulty, title: "сложность", icon: "chart.bar")
                     Spacer()
-                    RecipeMetric(value: "\(recipe.ingredients.count)", title: "ингредиента", icon: "leaf")
+                    RecipeMetric(value: "\(recipe.ingredients.count)", title: "ингредиентов", icon: "leaf")
                 }
                 .padding(16)
                 .background(.white)
@@ -195,17 +240,32 @@ struct RecipeDetailView: View {
                     }
                 }
 
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("Выбери день недели").font(.headline)
-                    Picker("День", selection: $selectedDay) {
-                        ForEach(days, id: \.self) { day in Text(day).tag(day) }
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Добавить в план").font(.title2.bold())
+                    HStack {
+                        Label("День недели", systemImage: "calendar")
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Picker("День", selection: $selectedDay) {
+                            ForEach(days, id: \.self) { day in
+                                Text(day).tag(day)
+                            }
+                        }
+                        .pickerStyle(.menu)
+                        .tint(Color.mealGreen)
                     }
-                    .pickerStyle(.segmented)
+                    .padding(14)
+                    .background(.white)
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
+
                     Button {
-                    store.addToPlan(recipe, day: selectedDay)
-                    addedToPlan = true
-                } label: {
-                    Label(addedToPlan ? "Добавлено в план" : "Добавить в план питания", systemImage: addedToPlan ? "checkmark.circle.fill" : "calendar.badge.plus")
+                        store.addToPlan(recipe, day: selectedDay)
+                        addedToPlan = true
+                    } label: {
+                        Label(
+                            addedToPlan ? "Добавлено на \(selectedDay)" : "Добавить в план питания",
+                            systemImage: addedToPlan ? "checkmark.circle.fill" : "calendar.badge.plus"
+                        )
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                         .padding()
@@ -240,44 +300,77 @@ struct MealPlanView: View {
     @EnvironmentObject private var store: MealMateStore
     private let days = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
 
+    private var plannedCount: Int {
+        store.plannedMeals.values.reduce(0) { $0 + $1.count }
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    Text("План питания")
-                        .font(.system(size: 30, weight: .bold, design: .rounded))
-                    Text("Собери меню на неделю в одном месте.")
-                        .foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("План питания")
+                            .font(.system(size: 30, weight: .bold, design: .rounded))
+                        Text("Собери меню на неделю в одном месте.")
+                            .foregroundStyle(.secondary)
+                        Text("\(plannedCount) блюд запланировано")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Color.mealGreen)
+                            .padding(.top, 4)
+                    }
 
                     ForEach(days, id: \.self) { day in
                         VStack(alignment: .leading, spacing: 10) {
-                            Text(day)
-                                .font(.headline)
-                                .foregroundStyle(Color.mealGreen)
+                            HStack {
+                                Text(day)
+                                    .font(.headline)
+                                    .foregroundStyle(Color.mealGreen)
+                                Spacer()
+                                Text("\((store.plannedMeals[day] ?? []).count) блюд")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+
                             let meals = store.plannedMeals[day] ?? []
                             if meals.isEmpty {
-                                Text("Пока нет запланированных блюд")
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(14)
-                                    .background(.white)
-                                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                                HStack(spacing: 10) {
+                                    Image(systemName: "plus.circle")
+                                        .foregroundStyle(Color.mealGreen)
+                                    Text("Добавь блюдо из каталога рецептов")
+                                        .font(.subheadline)
+                                        .foregroundStyle(.secondary)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(14)
+                                .background(.white)
+                                .clipShape(RoundedRectangle(cornerRadius: 14))
                             } else {
                                 ForEach(meals) { recipe in
-                                    HStack {
+                                    HStack(spacing: 12) {
                                         Image(systemName: recipe.symbol)
+                                            .font(.title3)
                                             .foregroundStyle(recipe.tint)
-                                        Text(recipe.name).font(.subheadline.weight(.medium))
+                                            .frame(width: 38, height: 38)
+                                            .background(recipe.tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+                                        VStack(alignment: .leading, spacing: 3) {
+                                            Text(recipe.name)
+                                                .font(.subheadline.weight(.semibold))
+                                                .foregroundStyle(Color.mealInk)
+                                            Text("\(recipe.category) · \(recipe.minutes) мин")
+                                                .font(.caption)
+                                                .foregroundStyle(.secondary)
+                                        }
                                         Spacer()
                                         Button {
                                             store.removeFromPlan(recipe, day: day)
                                         } label: {
-                                            Image(systemName: "xmark.circle.fill")
+                                            Image(systemName: "trash")
                                                 .foregroundStyle(.secondary)
+                                                .padding(8)
                                         }
+                                        .accessibilityLabel("Удалить \(recipe.name) из плана")
                                     }
-                                    .padding(14)
+                                    .padding(10)
                                     .background(.white)
                                     .clipShape(RoundedRectangle(cornerRadius: 14))
                                 }
@@ -285,7 +378,7 @@ struct MealPlanView: View {
                         }
                     }
 
-                    Text("Добавляй блюда из каталога рецептов — они появятся в плане.")
+                    Text("Ингредиенты запланированных блюд автоматически попадают в список покупок.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .padding(.top, 4)
@@ -302,6 +395,14 @@ struct ShoppingListView: View {
     @EnvironmentObject private var store: MealMateStore
     @State private var newItem = ""
 
+    private var pendingItems: [ShoppingItem] {
+        store.shoppingItems.filter { !$0.isChecked }
+    }
+
+    private var checkedItems: [ShoppingItem] {
+        store.shoppingItems.filter(\.isChecked)
+    }
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 16) {
@@ -310,10 +411,16 @@ struct ShoppingListView: View {
                         .font(.system(size: 30, weight: .bold, design: .rounded))
                     Text("Всё необходимое для твоих блюд.")
                         .foregroundStyle(.secondary)
+                    if !store.shoppingItems.isEmpty {
+                        Text("Куплено: \(checkedItems.count) из \(store.shoppingItems.count)")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Color.mealGreen)
+                            .padding(.top, 4)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-                HStack {
+                HStack(spacing: 10) {
                     TextField("Добавить продукт", text: $newItem)
                         .textFieldStyle(.plain)
                         .onSubmit(addItem)
@@ -324,34 +431,48 @@ struct ShoppingListView: View {
                             .frame(width: 42, height: 42)
                             .background(Color.mealGreen, in: RoundedRectangle(cornerRadius: 12))
                     }
-                    .disabled(newItem.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .disabled(newItem.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
                 .padding(10)
                 .background(.white)
                 .clipShape(RoundedRectangle(cornerRadius: 16))
 
                 if store.shoppingItems.isEmpty {
-                    ContentUnavailableView("Список пока пуст", systemImage: "basket", description: Text("Добавь продукты, которые нужно купить."))
+                    ContentUnavailableView(
+                        "Список пока пуст",
+                        systemImage: "basket",
+                        description: Text("Добавь продукты вручную или выбери рецепт.")
+                    )
                     Spacer()
                 } else {
+                    if !checkedItems.isEmpty {
+                        HStack {
+                            Spacer()
+                            Button("Убрать купленные (\(checkedItems.count))") {
+                                store.removeCheckedShoppingItems()
+                            }
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Color.mealGreen)
+                        }
+                    }
+
                     List {
-                        ForEach(store.shoppingItems) { item in
-                            Button {
-                                store.toggleShoppingItem(item)
-                            } label: {
-                                HStack {
-                                    Image(systemName: item.isChecked ? "checkmark.circle.fill" : "circle")
-                                        .foregroundStyle(item.isChecked ? Color.mealGreen : .secondary)
-                                    Text(item.name)
-                                        .foregroundStyle(item.isChecked ? .secondary : Color.mealInk)
-                                        .strikethrough(item.isChecked)
+                        if !pendingItems.isEmpty {
+                            Section("Нужно купить") {
+                                ForEach(pendingItems) { item in
+                                    shoppingRow(item)
                                 }
                             }
-                            .listRowBackground(Color.white)
                         }
-                        .onDelete(perform: store.deleteShoppingItems)
+                        if !checkedItems.isEmpty {
+                            Section("Уже куплено") {
+                                ForEach(checkedItems) { item in
+                                    shoppingRow(item)
+                                }
+                            }
+                        }
                     }
-                    .listStyle(.plain)
+                    .listStyle(.insetGrouped)
                     .scrollContentBackground(.hidden)
                 }
             }
@@ -359,6 +480,23 @@ struct ShoppingListView: View {
             .background(Color.mealBackground.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
         }
+    }
+
+    private func shoppingRow(_ item: ShoppingItem) -> some View {
+        Button {
+            store.toggleShoppingItem(item)
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: item.isChecked ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(item.isChecked ? Color.mealGreen : .secondary)
+                Text(item.name)
+                    .foregroundStyle(item.isChecked ? .secondary : Color.mealInk)
+                    .strikethrough(item.isChecked)
+                Spacer()
+            }
+            .contentShape(Rectangle())
+        }
+        .listRowBackground(Color.white)
     }
 
     private func addItem() {
