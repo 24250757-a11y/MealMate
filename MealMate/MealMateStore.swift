@@ -82,10 +82,10 @@ final class MealMateStore: ObservableObject {
     }
 
     func deleteShoppingItems(at offsets: IndexSet) { shoppingItems.remove(atOffsets: offsets) }
-    func removeCheckedShoppingItems() { shoppingItems.removeAll(where: \\.isChecked) }
+    func removeCheckedShoppingItems() { shoppingItems.removeAll(where: \.isChecked) }
 
     private func savePlan() {
-        let ids = plannedMeals.mapValues { $0.map(\\.id) }
+        let ids = plannedMeals.mapValues { $0.map(\.id) }
         guard let data = try? JSONEncoder().encode(ids) else { return }
         UserDefaults.standard.set(data, forKey: planKey)
     }
