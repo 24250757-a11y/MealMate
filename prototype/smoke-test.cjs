@@ -11,5 +11,6 @@ if (missing.length) throw new Error('Missing required UI elements: ' + missing.j
 for (const fn of ['renderPlanner','renderRecipes','openDetail','openAdd','addToPlan','buildShopping','renderShopping','addManualItem','persistState']) {
   if (!js.includes('function ' + fn + '(')) throw new Error('Missing app function: ' + fn);
 }
+if (js.includes("$('[data-remove]').forEach") || js.includes("$('[data-open-recipe]').forEach")) throw new Error('Collection event handlers must use querySelectorAll.');
 if (/calories|ккал|калорий/i.test(js)) throw new Error('Calorie tracking must remain out of scope for the MVP.');
 console.log('MealMate prototype checks passed: unique IDs, MVP screens, dialogs, grocery controls, and core functions.');
