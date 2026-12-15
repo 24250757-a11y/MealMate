@@ -198,7 +198,7 @@ struct RecipeDetailView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Выбери день недели").font(.headline)
                     Picker("День", selection: $selectedDay) {
-                        ForEach(days, id: \\.self) { day in Text(day).tag(day) }
+                        ForEach(days, id: \.self) { day in Text(day).tag(day) }
                     }
                     .pickerStyle(.segmented)
                     Button {
