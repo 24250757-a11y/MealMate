@@ -58,6 +58,7 @@ for (const [label, condition] of [
   ['plan persistence', store.includes('defaults.set(data, forKey: planKey)')],
   ['shopping persistence', store.includes('defaults.set(data, forKey: shoppingKey)')],
   ['shopping source tracking', store.includes('sourceQuantities')],
+  ['legacy shopping data decoding', store.includes('Older saved shopping entries')],
   ['removal of unused generated ingredients', store.includes('sourceQuantities.isEmpty && !$0.isManual')],
   ['manual-only shopping deletion', views.includes('item.isManual && item.sourceQuantities.isEmpty')],
   ['pitch linked from README', readme.includes('docs/PITCH.md')],
@@ -67,7 +68,7 @@ for (const [label, condition] of [
 }
 
 const testCount = [...tests.matchAll(/func test\w+\(/g)].length;
-assert(testCount >= 10, `Expected at least 10 store tests, found ${testCount}`);
+assert(testCount >= 13, `Expected at least 13 store tests, found ${testCount}`);
 
 console.log(
   `MealMate checks passed: ${nativeRecipes.length} native recipes match the prototype; ${testCount} store tests are present; search, persistence, shopping synchronization and pitch contracts are present.`
