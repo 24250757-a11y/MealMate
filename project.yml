@@ -20,3 +20,14 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         GENERATE_INFOPLIST_FILE: YES
         CODE_SIGNING_ALLOWED: NO
+
+  MealMateTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: MealMateTests
+    dependencies:
+      - target: MealMate
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mealmate.app.tests
