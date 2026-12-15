@@ -203,7 +203,11 @@ final class MealMateStore: ObservableObject {
     }
 
     func removeShoppingItem(_ item: ShoppingItem) {
-        shoppingItems.removeAll { $0.id == item.id }
+        guard let index = shoppingItems.firstIndex(where: { $0.id == item.id }) else { return }
+        shoppingItems[index].isManual = false
+        if shoppingItems[index].sourceQuantities.isEmpty {
+            shoppingItems.remove(at: index)
+        }
     }
 
     func deleteShoppingItems(at offsets: IndexSet) { shoppingItems.remove(atOffsets: offsets) }
