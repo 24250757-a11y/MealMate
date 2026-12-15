@@ -16,3 +16,7 @@
 .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:23px}
 .success-card{text-align:center;max-width:420px}.success-card .modal-actions{justify-content:center}
 @media(max-width:720px){.add-item-form{flex-direction:column}.add-item-form .primary-button{width:100%}.meal-view{padding:8px}.modal-card{padding:25px 20px}.modal-actions{flex-direction:column-reverse}.modal-actions button{width:100%}.manual-remove{margin-left:0}}
+
+.shopping-check{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.shopping-check small{margin-left:auto}
+.shopping-item{gap:10px}
