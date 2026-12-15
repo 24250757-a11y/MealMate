@@ -81,11 +81,16 @@ MealMate — приложение на SwiftUI, которое помогает 
       MealMateStore.swift
     MealMateTests/
       MealMateStoreTests.swift
+    scripts/
+      native-parity-check.cjs
     docs/
       DEVELOPMENT.md
+      PITCH.md
     .github/
       workflows/
-        ios-build.yml\n        project-checks.yml
+        ios-build.yml
+        project-checks.yml
+        pages.yml
     project.yml
     README.md
 
