@@ -27,7 +27,9 @@ struct RecipeListView: View {
     @State private var selectedCategory = "Все"
 
     private var categories: [String] {
-        ["Все"] + Array(Set(store.recipes.map(\.category))).sorted()
+        let preferredOrder = ["Завтрак", "Обед", "Ужин", "Перекус"]
+        let available = Set(store.recipes.map(\.category))
+        return ["Все"] + preferredOrder.filter { available.contains($0) }
     }
 
     private var filteredRecipes: [Recipe] {
@@ -497,6 +499,13 @@ struct ShoppingListView: View {
             .contentShape(Rectangle())
         }
         .listRowBackground(Color.white)
+        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+            Button(role: .destructive) {
+                store.removeShoppingItem(item)
+            } label: {
+                Label("Удалить", systemImage: "trash")
+            }
+        }
     }
 
     private func addItem() {
