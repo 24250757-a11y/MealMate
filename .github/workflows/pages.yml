@@ -35,6 +35,9 @@ jobs:
       - name: Check JavaScript syntax
         run: node --check prototype/app.js
 
+      - name: Validate prototype markup
+        run: node prototype/smoke-test.cjs
+
       - name: Upload prototype
         uses: actions/upload-pages-artifact@v3
         with:
