@@ -512,12 +512,10 @@ struct ShoppingListView: View {
         }
         .listRowBackground(Color.white)
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-            if item.isManual && item.sourceQuantities.isEmpty {
-                Button(role: .destructive) {
-                    store.removeShoppingItem(item)
-                } label: {
-                    Label("Удалить", systemImage: "trash")
-                }
+            Button(role: .destructive) {
+                store.removeShoppingItem(item)
+            } label: {
+                Label("Удалить", systemImage: "trash")
             }
         }
     }
