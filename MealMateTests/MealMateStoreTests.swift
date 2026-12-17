@@ -111,7 +111,7 @@ final class MealMateStoreTests: XCTestCase {
     }
 
     @MainActor
-    func testRemovingManualFlagDoesNotDeleteRecipeGeneratedIngredient() {
+    func testGeneratedShoppingItemCanBeDeletedDirectly() {
         let store = MealMateStore(defaults: defaults)
         let recipe = store.recipes[0]
         store.addToPlan(recipe, day: "Пн")
@@ -119,8 +119,22 @@ final class MealMateStoreTests: XCTestCase {
 
         store.removeShoppingItem(ingredient)
 
-        XCTAssertEqual(store.shoppingItems.count, recipe.ingredients.count)
-        XCTAssertFalse(store.shoppingItems.first?.isManual ?? true)
+        XCTAssertFalse(store.shoppingItems.contains { $0.id == ingredient.id })
+        XCTAssertEqual(store.plannedMeals["Пн"]?.map(\\.id), [recipe.id])
+    }
+
+    @MainActor
+    func testDeletedGeneratedItemIsRecreatedWhenRecipeIsAddedAgain() {
+        let store = MealMateStore(defaults: defaults)
+        let recipe = store.recipes[0]
+        store.addToPlan(recipe, day: "Пн")
+        let ingredient = try! XCTUnwrap(store.shoppingItems.first)
+        store.removeShoppingItem(ingredient)
+
+        store.removeFromPlan(recipe, day: "Пн")
+        store.addToPlan(recipe, day: "Вт")
+
+        XCTAssertTrue(store.shoppingItems.contains { $0.name == ingredient.name })
     }
 
     @MainActor
