@@ -60,7 +60,7 @@ for (const [label, condition] of [
   ['shopping source tracking', store.includes('sourceQuantities')],
   ['legacy shopping data decoding', store.includes('Older saved shopping entries')],
   ['removal of unused generated ingredients', store.includes('sourceQuantities.isEmpty && !$0.isManual')],
-  ['manual-only shopping deletion', views.includes('item.isManual && item.sourceQuantities.isEmpty')],
+  ['direct deletion of any shopping item', views.includes('store.removeShoppingItem(item)') && store.includes('shoppingItems.remove(at: index)')],
   ['pitch linked from README', readme.includes('docs/PITCH.md')],
   ['pitch storyboard', pitch.includes('Сценарий видеопитча')],
 ]) {
