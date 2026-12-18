@@ -67,6 +67,8 @@ for (const [label, condition] of [
   assert(condition, `Missing native project contract: ${label}`);
 }
 
+assert(!tests.includes('\\\\\\\\.'), 'Swift tests contain a double-escaped key path');
+
 const testCount = [...tests.matchAll(/func test\w+\(/g)].length;
 assert(testCount >= 13, `Expected at least 13 store tests, found ${testCount}`);
 
