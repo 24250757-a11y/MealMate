@@ -120,7 +120,7 @@ final class MealMateStoreTests: XCTestCase {
         store.removeShoppingItem(ingredient)
 
         XCTAssertFalse(store.shoppingItems.contains { $0.id == ingredient.id })
-        XCTAssertEqual(store.plannedMeals["Пн"]?.map(\\.id), [recipe.id])
+        XCTAssertEqual(store.plannedMeals["Пн"]?.map(\.id), [recipe.id])
     }
 
     @MainActor
